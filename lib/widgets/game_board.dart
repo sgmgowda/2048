@@ -170,6 +170,33 @@ class GameBoardState extends State<GameBoard> with TickerProviderStateMixin, Wid
     _swipe(dir);
   }
 
+  Offset? _startSwipeOffset;
+
+  void _onPanStart(DragStartDetails details) {
+    _startSwipeOffset = details.globalPosition;
+  }
+
+  void _onPanEnd(DragEndDetails details) {
+    if (_startSwipeOffset == null) return;
+
+    final endOffset = _startSwipeOffset!;
+    final velocity = details.velocity.pixelsPerSecond;
+
+    final dx = velocity.dx;
+    final dy = velocity.dy;
+    final isHorizontal = dx.abs() > dy.abs();
+
+    MoveDirection dir;
+    if (isHorizontal) {
+      dir = dx > 0 ? MoveDirection.right : MoveDirection.left;
+    } else {
+      dir = dy > 0 ? MoveDirection.down : MoveDirection.up;
+    }
+
+    _swipe(dir);
+    _startSwipeOffset = null;
+  }
+
   void _swipe(MoveDirection dir) {
     _playSound("sounds/move.wav");
 
@@ -384,7 +411,9 @@ class GameBoardState extends State<GameBoard> with TickerProviderStateMixin, Wid
     const SizedBox(height: 10),
     Expanded(
     child:GestureDetector(
-      onPanUpdate: (d) => _onSwipe(DragEndDetails(), d),
+      //onPanUpdate: (d) => _onSwipe(DragEndDetails(), d),
+      onPanStart: _onPanStart,
+      onPanEnd: _onPanEnd,
       child: AspectRatio(
         aspectRatio: 1,
         child: Container(
