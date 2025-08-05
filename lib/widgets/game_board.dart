@@ -3,8 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/services.dart';
 import '../utils/preferences.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 enum MoveDirection {
   up,
@@ -16,7 +14,7 @@ enum MoveDirection {
 class GameBoard extends StatefulWidget {
   final int size;
   final bool soundOn;
-  final Function(int) onScoreChanged;
+  final Function(int, {int? moves, int? topTile}) onScoreChanged;
 
   const GameBoard({
     super.key,
@@ -36,6 +34,8 @@ class GameBoardState extends State<GameBoard> with TickerProviderStateMixin, Wid
   bool gameWon = false;
   bool gameOver = false;
   int score = 0;
+  int tile = 0;
+  int moves = 0;
   List<List<int>> previousBoard = [];
   int previousScore = 0;
   late AnimationController _explosionController;
@@ -123,11 +123,13 @@ class GameBoardState extends State<GameBoard> with TickerProviderStateMixin, Wid
   void _restartGame() {
     setState(() {
       score = 0;
+      tile = 0;
+      moves = 0;
       board = List.generate(boardSize, (_) => List.filled(boardSize, 0));
       gameOver = false;
       gameWon = false;
       _addTile();
-      widget.onScoreChanged(score);
+      widget.onScoreChanged(score, moves: moves, topTile:tile);
     });
   }
 
@@ -153,21 +155,8 @@ class GameBoardState extends State<GameBoard> with TickerProviderStateMixin, Wid
     setState(() {
       board = previousBoard.map((row) => List<int>.from(row)).toList();
       score = previousScore;
-      widget.onScoreChanged(score);
+      widget.onScoreChanged(score, moves: moves, topTile:tile);
     });
-  }
-
-  void _onSwipe(DragEndDetails details, DragUpdateDetails update){
-    final dx = update.delta.dx;
-    final dy = update.delta.dy;
-    final isHorizontal = dx.abs() > dy.abs();
-    MoveDirection dir;
-    if (isHorizontal) {
-      dir = dx > 0 ? MoveDirection.right : MoveDirection.left;
-    } else {
-      dir =  dy > 0 ? MoveDirection.down : MoveDirection.up;
-    }
-    _swipe(dir);
   }
 
   Offset? _startSwipeOffset;
@@ -198,6 +187,7 @@ class GameBoardState extends State<GameBoard> with TickerProviderStateMixin, Wid
   }
 
   void _swipe(MoveDirection dir) {
+    moves += 1;
     _playSound("sounds/move.wav");
 
     bool merged = false;
@@ -213,7 +203,7 @@ class GameBoardState extends State<GameBoard> with TickerProviderStateMixin, Wid
     } else {
       merged = mergeDown(tmpBoard);
     }
-
+    widget.onScoreChanged(score, moves: moves, topTile:tile);
     var won = _checkWin();
     var canMove = _canMove();
     setState(() {
@@ -246,8 +236,10 @@ class GameBoardState extends State<GameBoard> with TickerProviderStateMixin, Wid
     while (i < newNums.length) {
       if (i + 1 < newNums.length && newNums[i] == newNums[i + 1]) {
         merged.add(newNums[i] * 2);
+        if (tile < newNums[i] * 2){
+          tile = newNums[i] * 2;
+        }
         score += newNums[i];
-        widget.onScoreChanged(score);
         i += 2;
         isMerged = true;
       } else {
@@ -262,7 +254,7 @@ class GameBoardState extends State<GameBoard> with TickerProviderStateMixin, Wid
 
     return {
       'isMerged': isMerged,
-      'data': merged,
+      'data': merged
     };
   }
 

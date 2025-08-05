@@ -8,6 +8,12 @@ class Preferences {
   static const _keySoundOn = 'sound_on';
   static const _keyScores = 'score_history';
 
+  static int maxScore = 0;
+
+  static int moveCount = 0;
+
+  static int maxTile = 0;
+
   static Future<void> init() async {
     _prefs = await SharedPreferences.getInstance();
   }
